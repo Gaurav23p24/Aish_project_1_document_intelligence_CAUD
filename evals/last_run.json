@@ -1,0 +1,177 @@
+{
+  "run_at": "2026-12-19T21:12:18.143357+00:00",
+  "extractor": "GeminiExtractor",
+  "golden_set": "golden_set.jsonl",
+  "summary": {
+    "total_cases": 10,
+    "schema_pass": {
+      "count": 10,
+      "rate": 1.0
+    },
+    "extraction_errors": 0,
+    "accuracy_by_expected_status": {
+      "FOUND": {
+        "correct": 4,
+        "total": 5,
+        "rate": 0.8
+      },
+      "NOT_FOUND": {
+        "correct": 3,
+        "total": 3,
+        "rate": 1.0
+      },
+      "NEEDS_HUMAN_REVIEW": {
+        "correct": 2,
+        "total": 2,
+        "rate": 1.0
+      }
+    },
+    "accuracy_overall": 0.9,
+    "grounding_failure": {
+      "count": 1,
+      "rate": 0.1
+    },
+    "human_review_routing": {
+      "count": 3,
+      "rate": 0.3
+    },
+    "latency_ms": {
+      "avg": 25717.277439986356,
+      "p95": 44198.74849996995
+    }
+  },
+  "cases": [
+    {
+      "id": "gl_found_delaware_p1",
+      "clause_type": "governing_law",
+      "expected_status": "FOUND",
+      "outcome": "validated",
+      "model_status": "FOUND",
+      "final_status": "FOUND",
+      "answer": "This Agreement shall be governed by the laws of the State of Delaware.",
+      "correct": true,
+      "grounding_failure": false,
+      "reasons": [],
+      "latency_ms": 44198.74849996995
+    },
+    {
+      "id": "gl_found_newyork_p2",
+      "clause_type": "governing_law",
+      "expected_status": "FOUND",
+      "outcome": "validated",
+      "model_status": "FOUND",
+      "final_status": "FOUND",
+      "answer": "This Agreement and any dispute arising out of it shall be governed by and construed in accordance with the laws of the State of New York, without regard to its conflict of laws principles.",
+      "correct": true,
+      "grounding_failure": false,
+      "reasons": [],
+      "latency_ms": 36218.90589990653
+    },
+    {
+      "id": "gl_not_found_nda",
+      "clause_type": "governing_law",
+      "expected_status": "NOT_FOUND",
+      "outcome": "validated",
+      "model_status": "NOT_FOUND",
+      "final_status": "NOT_FOUND",
+      "answer": null,
+      "correct": true,
+      "grounding_failure": false,
+      "reasons": [],
+      "latency_ms": 42446.886599995196
+    },
+    {
+      "id": "gl_conflicting_ambiguous",
+      "clause_type": "governing_law",
+      "expected_status": "NEEDS_HUMAN_REVIEW",
+      "outcome": "validated",
+      "model_status": "NEEDS_HUMAN_REVIEW",
+      "final_status": "NEEDS_HUMAN_REVIEW",
+      "answer": null,
+      "correct": true,
+      "grounding_failure": false,
+      "reasons": [],
+      "latency_ms": 30244.816100108437
+    },
+    {
+      "id": "term_found_convenience",
+      "clause_type": "termination",
+      "expected_status": "FOUND",
+      "outcome": "validated",
+      "model_status": "FOUND",
+      "final_status": "FOUND",
+      "answer": "Either party may terminate this Agreement for convenience upon thirty (30) days' prior written notice to the other party.",
+      "correct": true,
+      "grounding_failure": false,
+      "reasons": [],
+      "latency_ms": 37365.61919993255
+    },
+    {
+      "id": "term_not_found_purchase_order",
+      "clause_type": "termination",
+      "expected_status": "NOT_FOUND",
+      "outcome": "validated",
+      "model_status": "NOT_FOUND",
+      "final_status": "NOT_FOUND",
+      "answer": null,
+      "correct": true,
+      "grounding_failure": false,
+      "reasons": [],
+      "latency_ms": 12241.003099945374
+    },
+    {
+      "id": "term_cross_page_break",
+      "clause_type": "termination",
+      "expected_status": "FOUND",
+      "outcome": "validated",
+      "model_status": "FOUND",
+      "final_status": "NEEDS_HUMAN_REVIEW",
+      "answer": "Either party may terminate the Agreement if the other party materially breaches it and fails to cure such breach within 60 days of written notice.",
+      "correct": false,
+      "grounding_failure": true,
+      "reasons": [
+        "page_attribution: exact_quote not on claimed page 1 (spans a page break?)"
+      ],
+      "latency_ms": 13470.651999930851
+    },
+    {
+      "id": "liab_found_fees_cap",
+      "clause_type": "liability_cap",
+      "expected_status": "FOUND",
+      "outcome": "validated",
+      "model_status": "FOUND",
+      "final_status": "FOUND",
+      "answer": "Either party's aggregate liability under the Agreement is capped at the total fees paid by Customer in the twelve (12) months preceding the claim.",
+      "correct": true,
+      "grounding_failure": false,
+      "reasons": [],
+      "latency_ms": 7224.529099999927
+    },
+    {
+      "id": "liab_not_found_indemnity_only",
+      "clause_type": "liability_cap",
+      "expected_status": "NOT_FOUND",
+      "outcome": "validated",
+      "model_status": "NOT_FOUND",
+      "final_status": "NOT_FOUND",
+      "answer": null,
+      "correct": true,
+      "grounding_failure": false,
+      "reasons": [],
+      "latency_ms": 26309.73720003385
+    },
+    {
+      "id": "liab_conflicting_caps",
+      "clause_type": "liability_cap",
+      "expected_status": "NEEDS_HUMAN_REVIEW",
+      "outcome": "validated",
+      "model_status": "NEEDS_HUMAN_REVIEW",
+      "final_status": "NEEDS_HUMAN_REVIEW",
+      "answer": null,
+      "correct": true,
+      "grounding_failure": false,
+      "reasons": [],
+      "latency_ms": 7451.876700040884
+    }
+  ]
+}
