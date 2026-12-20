@@ -3,6 +3,7 @@
 Usage:
     python evals/run_eval.py           # MockExtractor, no network
     python evals/run_eval.py --live    # GeminiExtractor.from_env() -- PAID API calls
+    python evals/run_eval.py --golden-set evals/cuad_golden_set.jsonl
 """
 
 import argparse
@@ -232,12 +233,23 @@ def build_extractor(live: bool) -> BaseExtractor:
     return GeminiExtractor.from_env() if live else MockExtractor()
 
 
-def main(argv: list[str] | None = None) -> int:
+def build_arg_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--live", action="store_true", help="use GeminiExtractor (paid API calls)")
-    parser.add_argument("--golden", type=Path, default=DEFAULT_GOLDEN)
+    parser.add_argument(
+        "--golden-set",
+        "--golden",
+        dest="golden",
+        type=Path,
+        default=DEFAULT_GOLDEN,
+        help="golden set JSONL (default: evals/golden_set.jsonl; e.g. evals/cuad_golden_set.jsonl)",
+    )
     parser.add_argument("--output", type=Path, default=DEFAULT_OUTPUT)
-    args = parser.parse_args(argv)
+    return parser
+
+
+def main(argv: list[str] | None = None) -> int:
+    args = build_arg_parser().parse_args(argv)
 
     logging.basicConfig(level=logging.WARNING, format="%(levelname)s %(name)s %(message)s")
 
