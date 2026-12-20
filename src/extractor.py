@@ -1,15 +1,17 @@
 """Clause extractors. All provider output is re-validated locally against ClauseExtraction."""
 
+import json
 import logging
 import os
-from collections.abc import Mapping
+import time
+from collections.abc import Callable, Mapping
 from typing import Any, Final, Protocol
 
 import httpx
 from google import genai
 from google.genai import errors as genai_errors
 from google.genai import types
-from pydantic import ValidationError
+from pydantic import BaseModel, ConfigDict, ValidationError
 
 from src.schemas import ClauseExtraction, ClauseType
 
@@ -37,6 +39,10 @@ class ExtractionRateLimitError(ExtractionError):
 
 class ExtractionSchemaError(ExtractionError):
     pass
+
+
+class ExtractionProviderError(ExtractionError):
+    """Non-retryable provider failure (unexpected HTTP status or transport error)."""
 
 
 class BaseExtractor(Protocol):
@@ -145,6 +151,10 @@ _OUTPUT_SCHEMA: Final[dict[str, Any]] = {
 }
 
 
+def _user_prompt(document_text: str, clause_type: ClauseType) -> str:
+    return f"<document>\n{document_text}\n</document>\n\nExtract the {clause_type} clause."
+
+
 def _require_env(name: str) -> str:
     value = os.environ.get(name, "").strip()
     if not value:
@@ -183,10 +193,7 @@ class GeminiExtractor:
         try:
             response = self._client.models.generate_content(
                 model=self._model,
-                contents=(
-                    f"<document>\n{document_text}\n</document>\n\n"
-                    f"Extract the {clause_type} clause."
-                ),
+                contents=_user_prompt(document_text, clause_type),
                 config=types.GenerateContentConfig(
                     system_instruction=_SYSTEM_PROMPT,
                     response_mime_type="application/json",
@@ -226,5 +233,160 @@ class GeminiExtractor:
             raise ExtractionSchemaError(f"no text in response for {clause_type}")
 
         result = parse_extraction(raw, clause_type)
+        logger.info("extraction_ok", extra={**log_ctx, "status": result.status})
+        return result
+
+
+# --- Groq adapter (OpenAI-compatible REST, plain httpx) ----------------------------
+
+GROQ_API_KEY_ENV: Final = "GROQ_API_KEY"
+GROQ_MODEL_ENV: Final = "GROQ_MODEL"
+DEFAULT_GROQ_MODEL: Final = "llama-3.3-70b-versatile"
+GROQ_BASE_URL: Final = "https://api.groq.com/openai/v1"
+
+# json_object mode enforces syntax only (and requires the word "JSON" in the prompt), so the
+# same schema Gemini receives via the API is stated in the prompt. Validation stays local.
+_GROQ_SYSTEM_PROMPT: Final = (
+    f"{_SYSTEM_PROMPT}\n"
+    "Respond with a single JSON object, and nothing else, matching this JSON schema:\n"
+    f"{json.dumps(_OUTPUT_SCHEMA)}"
+)
+
+
+class _GroqMessage(BaseModel):
+    # Provider envelope: ignore unknown fields so additive API changes do not break parsing.
+    model_config = ConfigDict(extra="ignore")
+    content: str | None = None
+
+
+class _GroqChoice(BaseModel):
+    model_config = ConfigDict(extra="ignore")
+    message: _GroqMessage
+    finish_reason: str | None = None
+
+
+class _GroqResponse(BaseModel):
+    model_config = ConfigDict(extra="ignore")
+    choices: list[_GroqChoice]
+
+
+def _retry_after_seconds(response: httpx.Response) -> float | None:
+    value = response.headers.get("retry-after")
+    if value is None:
+        return None
+    try:
+        seconds = float(value)
+    except ValueError:
+        return None
+    return seconds if seconds >= 0 else None
+
+
+class GroqExtractor:
+    def __init__(
+        self,
+        client: httpx.Client,
+        model: str,
+        max_output_tokens: int = 1024,
+        max_retries: int = 3,
+        backoff_base_s: float = 1.0,
+        backoff_max_s: float = 30.0,
+        sleep: Callable[[float], None] = time.sleep,
+    ) -> None:
+        if not model:
+            raise ExtractionConfigError("model must be non-empty")
+        if max_retries < 0:
+            raise ExtractionConfigError(f"max_retries must be >= 0, got {max_retries}")
+        self._client = client
+        self._model = model
+        self._max_output_tokens = max_output_tokens
+        self._max_retries = max_retries
+        self._backoff_base_s = backoff_base_s
+        self._backoff_max_s = backoff_max_s
+        self._sleep = sleep
+
+    @classmethod
+    def from_env(cls, timeout_s: float = 60.0, max_retries: int = 3) -> "GroqExtractor":
+        api_key = _require_env(GROQ_API_KEY_ENV)
+        model = os.environ.get(GROQ_MODEL_ENV, "").strip() or DEFAULT_GROQ_MODEL
+        client = httpx.Client(
+            base_url=GROQ_BASE_URL,
+            headers={"Authorization": f"Bearer {api_key}"},
+            timeout=timeout_s,
+        )
+        return cls(client=client, model=model, max_retries=max_retries)
+
+    def _backoff_s(self, attempt: int, response: httpx.Response) -> float:
+        delay = _retry_after_seconds(response)
+        if delay is None:
+            delay = self._backoff_base_s * (2**attempt)
+        return min(delay, self._backoff_max_s)
+
+    def _post(self, payload: dict[str, Any], log_ctx: dict[str, Any]) -> httpx.Response:
+        clause_type = log_ctx["clause_type"]
+        for attempt in range(self._max_retries + 1):
+            try:
+                response = self._client.post("/chat/completions", json=payload)
+            except httpx.TimeoutException as exc:
+                logger.warning("extraction_timeout", extra=log_ctx)
+                raise ExtractionTimeoutError(f"provider timeout for {clause_type}") from exc
+            except httpx.HTTPError as exc:
+                logger.error("extraction_transport_error", extra={**log_ctx, "error": type(exc).__name__})
+                raise ExtractionProviderError(
+                    f"transport error for {clause_type}: {type(exc).__name__}"
+                ) from exc
+
+            if response.status_code != 429:
+                return response
+            if attempt == self._max_retries:
+                break
+            delay = self._backoff_s(attempt, response)
+            logger.warning(
+                "extraction_rate_limited_retrying",
+                extra={**log_ctx, "attempt": attempt + 1, "delay_s": delay},
+            )
+            self._sleep(delay)
+
+        logger.warning("extraction_rate_limited", extra={**log_ctx, "attempts": self._max_retries + 1})
+        raise ExtractionRateLimitError(
+            f"provider rate limit for {clause_type} after {self._max_retries + 1} attempt(s)"
+        )
+
+    def extract(self, document_text: str, clause_type: ClauseType) -> ClauseExtraction:
+        log_ctx: dict[str, Any] = {"clause_type": clause_type, "model": self._model, "provider": "groq"}
+        payload: dict[str, Any] = {
+            "model": self._model,
+            "messages": [
+                {"role": "system", "content": _GROQ_SYSTEM_PROMPT},
+                {"role": "user", "content": _user_prompt(document_text, clause_type)},
+            ],
+            "response_format": {"type": "json_object"},
+            "temperature": 0,
+            "max_tokens": self._max_output_tokens,
+        }
+        response = self._post(payload, log_ctx)
+
+        if response.status_code != 200:
+            logger.error("extraction_provider_error", extra={**log_ctx, "http_status": response.status_code})
+            raise ExtractionProviderError(
+                f"provider error for {clause_type}: HTTP {response.status_code}"
+            )
+
+        try:
+            envelope = _GroqResponse.model_validate_json(response.content)
+        except ValidationError as exc:
+            raise ExtractionSchemaError(f"malformed provider envelope for {clause_type}") from exc
+        if not envelope.choices:
+            raise ExtractionSchemaError(f"no choices in response for {clause_type}")
+
+        choice = envelope.choices[0]
+        if choice.finish_reason != "stop":
+            logger.error("extraction_bad_finish_reason", extra={**log_ctx, "finish_reason": choice.finish_reason})
+            raise ExtractionSchemaError(
+                f"incomplete response for {clause_type}: finish_reason={choice.finish_reason}"
+            )
+        if not choice.message.content:
+            raise ExtractionSchemaError(f"no text in response for {clause_type}")
+
+        result = parse_extraction(choice.message.content, clause_type)
         logger.info("extraction_ok", extra={**log_ctx, "status": result.status})
         return result
