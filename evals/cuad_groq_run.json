@@ -1,0 +1,427 @@
+{
+  "run_at": "2026-12-20T10:29:57.474240+00:00",
+  "provider": "groq",
+  "extractor": "GroqExtractor",
+  "golden_set": "cuad_golden_set.jsonl",
+  "summary": {
+    "total_cases": 29,
+    "schema_pass": {
+      "count": 29,
+      "rate": 1.0
+    },
+    "extraction_errors": 0,
+    "accuracy_by_expected_status": {
+      "FOUND": {
+        "correct": 17,
+        "total": 21,
+        "rate": 0.8095238095238095
+      },
+      "NOT_FOUND": {
+        "correct": 7,
+        "total": 8,
+        "rate": 0.875
+      },
+      "NEEDS_HUMAN_REVIEW": {
+        "correct": 0,
+        "total": 0,
+        "rate": null
+      }
+    },
+    "accuracy_overall": 0.8275862068965517,
+    "grounding_failure": {
+      "count": 1,
+      "rate": 0.034482758620689655
+    },
+    "human_review_routing": {
+      "count": 2,
+      "rate": 0.06896551724137931
+    },
+    "latency_ms": {
+      "avg": 16428.63786551732,
+      "p95": 43527.44390000589
+    }
+  },
+  "cases": [
+    {
+      "id": "cuad_governing_law_found_standard_01",
+      "clause_type": "governing_law",
+      "expected_status": "FOUND",
+      "outcome": "validated",
+      "model_status": "FOUND",
+      "final_status": "FOUND",
+      "answer": "Commonwealth of Pennsylvania",
+      "correct": true,
+      "grounding_failure": false,
+      "reasons": [],
+      "latency_ms": 1076.806699973531
+    },
+    {
+      "id": "cuad_termination_found_standard_02",
+      "clause_type": "termination",
+      "expected_status": "FOUND",
+      "outcome": "validated",
+      "model_status": "FOUND",
+      "final_status": "FOUND",
+      "answer": "thirty (30) days",
+      "correct": true,
+      "grounding_failure": false,
+      "reasons": [],
+      "latency_ms": 565.266799996607
+    },
+    {
+      "id": "cuad_liability_cap_found_standard_03",
+      "clause_type": "liability_cap",
+      "expected_status": "FOUND",
+      "outcome": "validated",
+      "model_status": "FOUND",
+      "final_status": "FOUND",
+      "answer": "five thousand dollars ($5,000.00)",
+      "correct": true,
+      "grounding_failure": false,
+      "reasons": [],
+      "latency_ms": 912.4378999695182
+    },
+    {
+      "id": "cuad_governing_law_found_standard_04",
+      "clause_type": "governing_law",
+      "expected_status": "FOUND",
+      "outcome": "validated",
+      "model_status": "FOUND",
+      "final_status": "FOUND",
+      "answer": "State of Florida",
+      "correct": true,
+      "grounding_failure": false,
+      "reasons": [],
+      "latency_ms": 4660.977900028229
+    },
+    {
+      "id": "cuad_termination_found_standard_05",
+      "clause_type": "termination",
+      "expected_status": "FOUND",
+      "outcome": "validated",
+      "model_status": "FOUND",
+      "final_status": "FOUND",
+      "answer": "thirty (30) days",
+      "correct": true,
+      "grounding_failure": false,
+      "reasons": [],
+      "latency_ms": 14829.039299977012
+    },
+    {
+      "id": "cuad_liability_cap_found_standard_06",
+      "clause_type": "liability_cap",
+      "expected_status": "FOUND",
+      "outcome": "validated",
+      "model_status": "FOUND",
+      "final_status": "FOUND",
+      "answer": "one (1) month's fees and the remaining portion of any prepaid fees",
+      "correct": true,
+      "grounding_failure": false,
+      "reasons": [],
+      "latency_ms": 15977.361800032668
+    },
+    {
+      "id": "cuad_governing_law_found_standard_07",
+      "clause_type": "governing_law",
+      "expected_status": "FOUND",
+      "outcome": "validated",
+      "model_status": "FOUND",
+      "final_status": "FOUND",
+      "answer": "State of California",
+      "correct": true,
+      "grounding_failure": false,
+      "reasons": [],
+      "latency_ms": 19992.827599984594
+    },
+    {
+      "id": "cuad_termination_found_standard_08",
+      "clause_type": "termination",
+      "expected_status": "FOUND",
+      "outcome": "validated",
+      "model_status": "FOUND",
+      "final_status": "FOUND",
+      "answer": "30 days",
+      "correct": true,
+      "grounding_failure": false,
+      "reasons": [],
+      "latency_ms": 14130.509799928404
+    },
+    {
+      "id": "cuad_liability_cap_found_standard_09",
+      "clause_type": "liability_cap",
+      "expected_status": "FOUND",
+      "outcome": "validated",
+      "model_status": "NOT_FOUND",
+      "final_status": "NOT_FOUND",
+      "answer": null,
+      "correct": false,
+      "grounding_failure": false,
+      "reasons": [],
+      "latency_ms": 10584.059200016782
+    },
+    {
+      "id": "cuad_governing_law_found_standard_10",
+      "clause_type": "governing_law",
+      "expected_status": "FOUND",
+      "outcome": "validated",
+      "model_status": "FOUND",
+      "final_status": "FOUND",
+      "answer": "State of Illinois",
+      "correct": true,
+      "grounding_failure": false,
+      "reasons": [],
+      "latency_ms": 14918.359600007534
+    },
+    {
+      "id": "cuad_termination_found_standard_11",
+      "clause_type": "termination",
+      "expected_status": "FOUND",
+      "outcome": "validated",
+      "model_status": "FOUND",
+      "final_status": "FOUND",
+      "answer": "30 days",
+      "correct": true,
+      "grounding_failure": false,
+      "reasons": [],
+      "latency_ms": 18922.647000057623
+    },
+    {
+      "id": "cuad_liability_cap_found_standard_12",
+      "clause_type": "liability_cap",
+      "expected_status": "FOUND",
+      "outcome": "validated",
+      "model_status": "FOUND",
+      "final_status": "FOUND",
+      "answer": "fees paid to it under this Agreement for the specific service that resulted in the loss",
+      "correct": true,
+      "grounding_failure": false,
+      "reasons": [],
+      "latency_ms": 17049.63849997148
+    },
+    {
+      "id": "cuad_governing_law_found_standard_13",
+      "clause_type": "governing_law",
+      "expected_status": "FOUND",
+      "outcome": "validated",
+      "model_status": "FOUND",
+      "final_status": "FOUND",
+      "answer": "State of Missouri",
+      "correct": true,
+      "grounding_failure": false,
+      "reasons": [],
+      "latency_ms": 9971.076300018467
+    },
+    {
+      "id": "cuad_liability_cap_found_standard_14",
+      "clause_type": "liability_cap",
+      "expected_status": "FOUND",
+      "outcome": "validated",
+      "model_status": "FOUND",
+      "final_status": "FOUND",
+      "answer": "$50,000",
+      "correct": true,
+      "grounding_failure": false,
+      "reasons": [],
+      "latency_ms": 18291.559700039215
+    },
+    {
+      "id": "cuad_governing_law_found_long_15",
+      "clause_type": "governing_law",
+      "expected_status": "FOUND",
+      "outcome": "validated",
+      "model_status": "NOT_FOUND",
+      "final_status": "NOT_FOUND",
+      "answer": null,
+      "correct": false,
+      "grounding_failure": false,
+      "reasons": [],
+      "latency_ms": 43527.44390000589
+    },
+    {
+      "id": "cuad_liability_cap_found_long_16",
+      "clause_type": "liability_cap",
+      "expected_status": "FOUND",
+      "outcome": "validated",
+      "model_status": "FOUND",
+      "final_status": "FOUND",
+      "answer": "one million US Dollars (US$1,000,000)",
+      "correct": true,
+      "grounding_failure": false,
+      "reasons": [],
+      "latency_ms": 47610.773500055075
+    },
+    {
+      "id": "cuad_governing_law_found_long_17",
+      "clause_type": "governing_law",
+      "expected_status": "FOUND",
+      "outcome": "validated",
+      "model_status": "FOUND",
+      "final_status": "FOUND",
+      "answer": "State of New York",
+      "correct": true,
+      "grounding_failure": false,
+      "reasons": [],
+      "latency_ms": 36962.37520000432
+    },
+    {
+      "id": "cuad_liability_cap_found_cross_page_18",
+      "clause_type": "liability_cap",
+      "expected_status": "FOUND",
+      "outcome": "validated",
+      "model_status": "NOT_FOUND",
+      "final_status": "NOT_FOUND",
+      "answer": null,
+      "correct": false,
+      "grounding_failure": false,
+      "reasons": [],
+      "latency_ms": 15522.5607000757
+    },
+    {
+      "id": "cuad_governing_law_found_cross_page_19",
+      "clause_type": "governing_law",
+      "expected_status": "FOUND",
+      "outcome": "validated",
+      "model_status": "FOUND",
+      "final_status": "FOUND",
+      "answer": "state of Israel",
+      "correct": true,
+      "grounding_failure": false,
+      "reasons": [],
+      "latency_ms": 13850.916400086135
+    },
+    {
+      "id": "cuad_governing_law_not_found_standard_20",
+      "clause_type": "governing_law",
+      "expected_status": "NOT_FOUND",
+      "outcome": "validated",
+      "model_status": "NOT_FOUND",
+      "final_status": "NOT_FOUND",
+      "answer": null,
+      "correct": true,
+      "grounding_failure": false,
+      "reasons": [],
+      "latency_ms": 11579.818399972282
+    },
+    {
+      "id": "cuad_termination_found_long_21",
+      "clause_type": "termination",
+      "expected_status": "FOUND",
+      "outcome": "validated",
+      "model_status": "FOUND",
+      "final_status": "NEEDS_HUMAN_REVIEW",
+      "answer": "30 days",
+      "correct": false,
+      "grounding_failure": true,
+      "reasons": [
+        "page_attribution: exact_quote not on claimed page 4; found on page(s) 2, 6"
+      ],
+      "latency_ms": 36045.61920010019
+    },
+    {
+      "id": "cuad_liability_cap_not_found_standard_22",
+      "clause_type": "liability_cap",
+      "expected_status": "NOT_FOUND",
+      "outcome": "validated",
+      "model_status": "NOT_FOUND",
+      "final_status": "NOT_FOUND",
+      "answer": null,
+      "correct": true,
+      "grounding_failure": false,
+      "reasons": [],
+      "latency_ms": 16687.04639992211
+    },
+    {
+      "id": "cuad_termination_found_cross_page_23",
+      "clause_type": "termination",
+      "expected_status": "FOUND",
+      "outcome": "validated",
+      "model_status": "FOUND",
+      "final_status": "FOUND",
+      "answer": "ninety (90) days",
+      "correct": true,
+      "grounding_failure": false,
+      "reasons": [],
+      "latency_ms": 14849.076199927367
+    },
+    {
+      "id": "cuad_liability_cap_not_found_standard_24",
+      "clause_type": "liability_cap",
+      "expected_status": "NOT_FOUND",
+      "outcome": "validated",
+      "model_status": "NOT_FOUND",
+      "final_status": "NOT_FOUND",
+      "answer": null,
+      "correct": true,
+      "grounding_failure": false,
+      "reasons": [],
+      "latency_ms": 13561.911499942653
+    },
+    {
+      "id": "cuad_liability_cap_not_found_distractor_25",
+      "clause_type": "liability_cap",
+      "expected_status": "NOT_FOUND",
+      "outcome": "validated",
+      "model_status": "NOT_FOUND",
+      "final_status": "NOT_FOUND",
+      "answer": null,
+      "correct": true,
+      "grounding_failure": false,
+      "reasons": [],
+      "latency_ms": 13468.825799995102
+    },
+    {
+      "id": "cuad_liability_cap_not_found_distractor_26",
+      "clause_type": "liability_cap",
+      "expected_status": "NOT_FOUND",
+      "outcome": "validated",
+      "model_status": "NOT_FOUND",
+      "final_status": "NOT_FOUND",
+      "answer": null,
+      "correct": true,
+      "grounding_failure": false,
+      "reasons": [],
+      "latency_ms": 11506.340399966575
+    },
+    {
+      "id": "cuad_liability_cap_not_found_distractor_27",
+      "clause_type": "liability_cap",
+      "expected_status": "NOT_FOUND",
+      "outcome": "validated",
+      "model_status": "FOUND",
+      "final_status": "NEEDS_HUMAN_REVIEW",
+      "answer": "$1,000,000 combined single limit and $2,000,000 in the aggregate",
+      "correct": false,
+      "grounding_failure": false,
+      "reasons": [
+        "page_range: page_number 4 exceeds total_pages 3"
+      ],
+      "latency_ms": 13171.040599932894
+    },
+    {
+      "id": "cuad_governing_law_not_found_standard_28",
+      "clause_type": "governing_law",
+      "expected_status": "NOT_FOUND",
+      "outcome": "validated",
+      "model_status": "NOT_FOUND",
+      "final_status": "NOT_FOUND",
+      "answer": null,
+      "correct": true,
+      "grounding_failure": false,
+      "reasons": [],
+      "latency_ms": 13603.943399968557
+    },
+    {
+      "id": "cuad_governing_law_not_found_standard_29",
+      "clause_type": "governing_law",
+      "expected_status": "NOT_FOUND",
+      "outcome": "validated",
+      "model_status": "NOT_FOUND",
+      "final_status": "NOT_FOUND",
+      "answer": null,
+      "correct": true,
+      "grounding_failure": false,
+      "reasons": [],
+      "latency_ms": 12600.238400045782
+    }
+  ]
+}

@@ -3,6 +3,7 @@
 Usage:
     python evals/run_eval.py           # MockExtractor, no network
     python evals/run_eval.py --live    # GeminiExtractor.from_env() -- PAID API calls
+    python evals/run_eval.py --live --provider groq   # GroqExtractor.from_env() -- PAID
     python evals/run_eval.py --golden-set evals/cuad_golden_set.jsonl
 """
 
@@ -10,6 +11,8 @@ import argparse
 import json
 import logging
 import math
+import os
+import re
 import sys
 import time
 from datetime import UTC, datetime
@@ -27,6 +30,7 @@ from src.extractor import (  # noqa: E402
     ExtractionError,
     ExtractionSchemaError,
     GeminiExtractor,
+    GroqExtractor,
     MockExtractor,
 )
 from src.schemas import ClauseType, ExtractionStatus  # noqa: E402
@@ -37,6 +41,8 @@ logger = logging.getLogger("evals.run_eval")
 EVALS_DIR: Final = Path(__file__).resolve().parent
 DEFAULT_GOLDEN: Final = EVALS_DIR / "golden_set.jsonl"
 DEFAULT_OUTPUT: Final = EVALS_DIR / "last_run.json"
+DOTENV_PATH: Final = PROJECT_ROOT / ".env"
+_ENV_KEY_RE: Final = re.compile(r"^[A-Za-z_][A-Za-z0-9_]*$")
 GROUNDING_PREFIXES: Final = ("grounding:", "page_attribution:")
 
 Outcome = Literal["validated", "schema_error", "extraction_error"]
@@ -229,13 +235,70 @@ def format_report(extractor_name: str, summary: dict[str, object], results: list
     return "\n".join(lines) + "\n"
 
 
-def build_extractor(live: bool) -> BaseExtractor:
-    return GeminiExtractor.from_env() if live else MockExtractor()
+Provider = Literal["mock", "gemini", "groq"]
+LIVE_PROVIDERS: Final[tuple[Provider, ...]] = ("gemini", "groq")
+
+
+def resolve_provider(provider: Provider | None, live: bool) -> Provider:
+    """--live alone means gemini; a live provider requires --live so paid calls are explicit."""
+    if provider is None:
+        return "gemini" if live else "mock"
+    if provider in LIVE_PROVIDERS and not live:
+        raise ValueError(f"--provider {provider} makes paid API calls; add --live")
+    if provider == "mock" and live:
+        raise ValueError("--provider mock cannot be combined with --live")
+    return provider
+
+
+def build_extractor(provider: Provider) -> BaseExtractor:
+    if provider == "gemini":
+        return GeminiExtractor.from_env()
+    if provider == "groq":
+        return GroqExtractor.from_env()
+    return MockExtractor()
+
+
+class DotenvError(Exception):
+    pass
+
+
+def load_dotenv(path: Path) -> list[str]:
+    """Load KEY=VALUE lines into os.environ without overriding existing variables.
+
+    Supports blank lines, # comments, an optional `export ` prefix and matching
+    surrounding quotes. Returns the keys newly set. A missing file is not an error.
+    Values are never logged or included in error messages.
+    """
+    if not path.is_file():
+        return []
+    loaded: list[str] = []
+    for lineno, raw in enumerate(path.read_text(encoding="utf-8-sig").splitlines(), start=1):
+        line = raw.strip()
+        if not line or line.startswith("#"):
+            continue
+        if line.startswith("export "):
+            line = line[len("export ") :].lstrip()
+        key, sep, value = line.partition("=")
+        key, value = key.strip(), value.strip()
+        if not sep or not _ENV_KEY_RE.fullmatch(key):
+            raise DotenvError(f"{path.name}:{lineno}: expected KEY=VALUE")
+        if len(value) >= 2 and value[0] == value[-1] and value[0] in "\"'":
+            value = value[1:-1]
+        if key not in os.environ:
+            loaded.append(key)
+        os.environ.setdefault(key, value)
+    return loaded
 
 
 def build_arg_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("--live", action="store_true", help="use GeminiExtractor (paid API calls)")
+    parser.add_argument("--live", action="store_true", help="allow paid API calls (default provider: gemini)")
+    parser.add_argument(
+        "--provider",
+        choices=["mock", "gemini", "groq"],
+        default=None,
+        help="extractor to run (default: gemini with --live, otherwise mock)",
+    )
     parser.add_argument(
         "--golden-set",
         "--golden",
@@ -249,18 +312,27 @@ def build_arg_parser() -> argparse.ArgumentParser:
 
 
 def main(argv: list[str] | None = None) -> int:
-    args = build_arg_parser().parse_args(argv)
+    parser = build_arg_parser()
+    args = parser.parse_args(argv)
+    try:
+        provider = resolve_provider(args.provider, args.live)
+    except ValueError as exc:
+        parser.error(str(exc))
+    if args.live:
+        loaded = load_dotenv(DOTENV_PATH)
+        logger.info("dotenv_loaded", extra={"keys": loaded})
 
     logging.basicConfig(level=logging.WARNING, format="%(levelname)s %(name)s %(message)s")
 
     cases = load_golden_set(args.golden)
-    extractor = build_extractor(args.live)
+    extractor = build_extractor(provider)
     extractor_name = type(extractor).__name__
     results = [run_case(extractor, case) for case in cases]
     summary = summarize(results)
 
     payload = {
         "run_at": datetime.now(UTC).isoformat(),
+        "provider": provider,
         "extractor": extractor_name,
         "golden_set": args.golden.name,
         "summary": summary,
