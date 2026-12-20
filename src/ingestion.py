@@ -11,13 +11,14 @@ import sqlite3
 import uuid
 from collections.abc import Callable
 from datetime import UTC, datetime
-from typing import Literal
+from typing import Literal, get_args
 
 from pydantic import BaseModel, ConfigDict, Field
 
 logger = logging.getLogger(__name__)
 
-DocumentStatus = Literal["PENDING", "RETRYING", "FAILED"]
+DocumentStatus = Literal["PENDING", "RETRYING", "FAILED", "VALIDATED", "NEEDS_HUMAN_REVIEW"]
+OutcomeStatus = Literal["VALIDATED", "NEEDS_HUMAN_REVIEW"]
 Clock = Callable[[], datetime]
 
 _SHA256_RE = re.compile(r"^[0-9a-f]{64}$")
@@ -29,7 +30,7 @@ SCHEMA_DDL: tuple[str, ...] = (
         filename         TEXT        NOT NULL,
         pipeline_version TEXT        NOT NULL,
         status           TEXT        NOT NULL
-            CHECK (status IN ('PENDING', 'RETRYING', 'FAILED')),
+            CHECK (status IN ('PENDING', 'RETRYING', 'FAILED', 'VALIDATED', 'NEEDS_HUMAN_REVIEW')),
         retries          INTEGER     NOT NULL DEFAULT 0 CHECK (retries >= 0),
         error_message    TEXT,
         updated_at       TIMESTAMPTZ NOT NULL,
@@ -239,6 +240,47 @@ def mark_failed(
             "status": record.status,
             "routed_to_dlq": record.status == "FAILED",
         },
+    )
+    return record
+
+
+def mark_status(
+    conn: sqlite3.Connection,
+    doc_hash: str,
+    pipeline_version: str,
+    status: OutcomeStatus,
+    now: Clock = _utc_now,
+) -> DocumentRecord:
+    """Record a processing outcome. Only PENDING/RETRYING documents may transition."""
+    _require_hash(doc_hash)
+    if status not in get_args(OutcomeStatus):
+        raise ValueError(f"status must be one of {get_args(OutcomeStatus)}, got {status!r}")
+
+    with conn:
+        row = conn.execute(
+            f"""
+            UPDATE documents
+            SET status = ?, updated_at = ?
+            WHERE doc_hash = ? AND pipeline_version = ? AND status IN ('PENDING', 'RETRYING')
+            RETURNING {_DOC_COLUMNS}
+            """,
+            (status, now().isoformat(), doc_hash, pipeline_version),
+        ).fetchone()
+
+    if row is None:
+        existing = get_document(conn, doc_hash, pipeline_version)
+        if existing is None:
+            raise DocumentNotFoundError(
+                f"no document for doc_hash={doc_hash} pipeline_version={pipeline_version}"
+            )
+        raise InvalidStateTransitionError(
+            f"cannot mark {existing.status} document as {status}: doc_hash={doc_hash}"
+        )
+
+    record = _row_to_record(row)
+    logger.info(
+        "document_status_set",
+        extra={"doc_hash": doc_hash, "pipeline_version": pipeline_version, "status": status},
     )
     return record
 
